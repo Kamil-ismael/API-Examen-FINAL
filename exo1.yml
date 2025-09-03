@@ -1,0 +1,199 @@
+openapi: 3.0.3
+info:
+  title: STD24030 API
+  description: "This is a specification of STD24030"
+  version: 1.0.0
+servers:
+  - url: http://localhost:8000
+    description: Serveur de développement local
+
+paths:
+  /ping:
+    get:
+      summary: Test de connectivité
+      description: Route de test qui retourne 'pong'
+      operationId: ping
+      responses:
+        '200':
+          description: Succès - retourne 'pong'
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "pong"
+
+  /cars:
+    get:
+      summary: Récupérer toutes les voitures
+      description: la liste complète des voitures sauvegardées en mémoire
+      operationId: getCars
+      responses:
+        '200':
+          description: Liste des voitures récupérée avec succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Car'
+
+    post:
+      summary: Créer une nouvelle voiture
+      description: une nouvelle voiture en mémoire avec génération automatique de l'identifiant
+      operationId: createCar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CarCreate'
+      responses:
+        '201':
+          description: Voiture créée avec succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Car'
+
+  /cars/{carId}:
+    get:
+      summary: Récupérer une voiture par ID
+      description: les détails d'une voiture spécifique basée sur son identifiant
+      operationId: getCarById
+      parameters:
+        - name: carId
+          in: path
+          required: true
+          description: Identifiant unique de la voiture
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Voiture trouvée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Car'
+        '404':
+          description: Voiture non trouvée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /cars/{carId}/characteristics:
+    put:
+      summary: Mettre à jour les caractéristiques d'une voiture
+      description: "Permet de mettre à jour les caractéristiques"
+      operationId: updateCarCharacteristics
+      parameters:
+        - name: carId
+          in: path
+          required: true
+          description: Identifiant unique de la voiture
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CarUpdate'
+      responses:
+        '200':
+          description: Caractéristiques mises à jour avec succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Car'
+        '404':
+          description: Voiture non trouvée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    Characteristic:
+      type: object
+      required:
+        - max_speed
+        - max_fuel_capacity
+      properties:
+        max_speed:
+          type: integer
+          description: Vitesse maximale de la voiture en km/h
+          minimum: 1
+          example: 200
+        max_fuel_capacity:
+          type: integer
+          description: Capacité maximale du réservoir en litres
+          minimum: 1
+          example: 60
+
+    Car:
+      type: object
+      required:
+        - identifier
+        - brand
+        - model
+        - characteristics
+      properties:
+        identifier:
+          type: string
+          format: uuid
+          description: Identifiant unique généré automatiquement
+          example: "123e4567"
+        brand:
+          type: string
+          description: Marque de la voiture
+          minLength: 1
+          example: "Toyota"
+        model:
+          type: string
+          description: Modèle de la voiture
+          minLength: 1
+          example: "Camry"
+        characteristics:
+          $ref: '#/components/schemas/Characteristic'
+
+    CarCreate:
+      type: object
+      required:
+        - brand
+        - model
+        - characteristics
+      properties:
+        brand:
+          type: string
+          description: Marque de la voiture
+          minLength: 1
+          example: "Honda"
+        model:
+          type: string
+          description: Modèle de la voiture
+          minLength: 1
+          example: "Civic"
+        characteristics:
+          $ref: '#/components/schemas/Characteristic'
+
+    CarUpdate:
+      type: object
+      required:
+        - characteristics
+      properties:
+        characteristics:
+          $ref: '#/components/schemas/Characteristic'
+
+    ErrorResponse:
+      type: object
+      required:
+        - detail
+      properties:
+        detail:
+          type: string
+          description: Message d'erreur détaillé
+          example: "Le phone de l'id fourni n'existe pas ou n'a pas été trouvé"
